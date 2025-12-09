@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+  <div class="bg-white/90 backdrop-blur shadow-xl rounded-2xl p-8 border border-gray-100">
+    <h2 class="text-2xl font-bold text-slate-900 mb-6">Profile Settings</h2>
+    
+    <form id="profileForm" class="space-y-6">
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">First Name</label>
+          <input type="text" id="first_name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3 border">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Last Name</label>
+          <input type="text" id="last_name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3 border">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Email</label>
+        <input type="email" id="email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3 border">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Username</label>
+        <input type="text" id="username" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3 border">
+      </div>
+
+      <div class="border-t border-gray-200 pt-6 mt-6">
+        <h3 class="text-lg font-medium text-gray-900">Change Password</h3>
+        <p class="text-sm text-gray-500 mb-4">Leave blank to keep current password.</p>
+        
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div>
+            <label class="block text-sm font-medium text-gray-700">New Password</label>
+            <input type="password" id="password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3 border">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Confirm Password</label>
+            <input type="password" id="confirm_password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3 border">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-4">
+        <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition-colors">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = localStorage.getItem('access_token');
+    
+    // Load current data
+    // Note: You might need a GET /auth/me route, or extract from token. 
+    // For now, we assume user knows their current details or we rely on the PUT.
+    
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const p1 = document.getElementById('password').value;
+        const p2 = document.getElementById('confirm_password').value;
+        
+        if (p1 && p1 !== p2) {
+            alert("Passwords do not match");
+            return;
+        }
+
+        const data = {
+            first_name: document.getElementById('first_name').value,
+            last_name: document.getElementById('last_name').value,
+            email: document.getElementById('email').value,
+            username: document.getElementById('username').value,
+        };
+        
+        if (p1) data.password = p1;
+
+        // Filter out empty strings so we don't overwrite with blank
+        Object.keys(data).forEach(k => !data[k] && delete data[k]);
+
+        const res = await fetch('/auth/profile', {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (res.ok) {
+            alert('Profile updated!');
+            if (p1) {
+                // Force re-login if password changed
+                localStorage.clear();
+                window.location.href = '/login';
+            }
+        } else {
+            const err = await res.json();
+            alert(err.detail || 'Error updating profile');
+        }
+    });
+});
+</script>
+{% endblock %}
